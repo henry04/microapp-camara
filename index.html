@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cámara con Sello</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+
+  <div class="camera-container">
+    <video id="video" autoplay playsinline muted></video>
+    <div class="watermark-tag">Desarrollado por: Ford :)</div>
+    <div class="overlay">
+      <div class="time" id="uiTime">--:--:--</div>
+      <div id="uiDate">Cargando fecha...</div>
+      <div id="uiAddress">📍 Obteniendo ubicación...</div>
+      <div id="uiCoords"></div>
+      <div id="uiNote" class="overlay-note"></div>
+    </div>
+  </div>
+
+  <div class="note-bar">
+    <input type="text" id="noteInput" placeholder="Nota opcional (ej: Lab 3, inspección, etc.)" />
+  </div>
+
+  <div class="controls">
+    <button class="btn-secondary" id="btnSwitch">🔄 Cámara</button>
+    <button class="btn-shutter" id="btnCapture" aria-label="Tomar foto"></button>
+    <button class="btn-secondary" id="btnRefreshGps">📍 GPS</button>
+  </div>
+
+  <!-- Pantalla de vista previa -->
+  <div id="previewModal">
+    <img id="previewImg" alt="Foto capturada" />
+    <div class="preview-actions">
+      <button class="btn-secondary" id="btnRetake">Atrás</button>
+      <button class="btn-download" id="btnDownload">Descargar</button>
+    </div>
+  </div>
+
+  <canvas id="canvas"></canvas>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>

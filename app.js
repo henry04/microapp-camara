@@ -4,9 +4,11 @@ const ctx = canvas.getContext('2d');
 
 const uiTime = document.getElementById('uiTime');
 const uiDate = document.getElementById('uiDate');
+const uiWeekday = document.getElementById('uiWeekday');
 const uiAddress = document.getElementById('uiAddress');
 const uiCoords = document.getElementById('uiCoords');
 const uiNote = document.getElementById('uiNote');
+const uiNoteRow = document.getElementById('uiNoteRow');
 const noteInput = document.getElementById('noteInput');
 
 const previewModal = document.getElementById('previewModal');
@@ -16,6 +18,9 @@ let currentStream = null;
 let facingMode = 'environment'; // 'environment' = trasera, 'user' = frontal
 let latestData = {
   time: '',
+  shortTime: '',
+  dateShort: '',
+  weekday: '',
   date: '',
   address: 'Ubicación no disponible',
   coords: ''
@@ -37,10 +42,42 @@ function capitalizeWord(word) {
   return word ? word.charAt(0).toLocaleUpperCase('es-PE') + word.slice(1) : '';
 }
 
+function wrapCanvasText(context, text, maxWidth) {
+  const words = text.split(' ');
+  const lines = [];
+  let current = '';
+
+  words.forEach((word) => {
+    const test = current ? `${current} ${word}` : word;
+    if (context.measureText(test).width > maxWidth && current) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = test;
+    }
+  });
+
+  if (current) lines.push(current);
+  return lines;
+}
+
 // 1. Reloj en vivo
 function updateClock() {
   const now = new Date();
   latestData.time = now.toLocaleTimeString('es-PE', { hour12: false });
+  latestData.shortTime = latestData.time.slice(0, 5);
+
+  const weekdayShort = capitalizeWord(
+    now.toLocaleDateString('es-PE', { weekday: 'short' }).replace('.', '')
+  );
+  const day = now.getDate();
+  const monthShort = capitalizeWord(
+    now.toLocaleDateString('es-PE', { month: 'short' }).replace('.', '')
+  );
+  const year = now.getFullYear();
+
+  latestData.weekday = weekdayShort;
+  latestData.dateShort = `${day} de ${monthShort} ${year}`;
 
   const rawDate = now.toLocaleDateString('es-PE', {
     weekday: 'long',
@@ -49,14 +86,17 @@ function updateClock() {
     day: 'numeric'
   });
 
-  // Formatea "domingo, 27 de diciembre de 2026" -> "Domingo, 27 de Diciembre de 2026"
   latestData.date = rawDate
     .replace(/^([^\s,]+)/, (match) => capitalizeWord(match))
     .replace(/\bde\s+([a-záéíóúñ]+)/i, (_, month) => `de ${capitalizeWord(month)}`);
 
-  uiTime.textContent = latestData.time;
-  uiDate.textContent = latestData.date;
-  uiNote.textContent = noteInput.value.trim() ? `📝 ${noteInput.value.trim()}` : '';
+  if (uiTime) uiTime.textContent = latestData.shortTime;
+  if (uiDate) uiDate.textContent = latestData.dateShort;
+  if (uiWeekday) uiWeekday.textContent = latestData.weekday;
+
+  const note = noteInput.value.trim();
+  if (uiNote) uiNote.textContent = note ? `🏷️ ${note}` : '';
+  if (uiNoteRow) uiNoteRow.style.display = note ? 'inline-flex' : 'none';
 }
 
 setInterval(updateClock, 1000);
@@ -127,100 +167,122 @@ function capturePhoto() {
 
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-  const scale = Math.max(canvas.width / 1080, 0.8);
+  const isLandscapePhoto = canvas.width > canvas.height;
+  const baseDim = Math.min(canvas.width, canvas.height);
+  const scale = Math.max(baseDim / 1080, 0.72) * (isLandscapePhoto ? 0.85 : 1);
+
   const pad = Math.round(28 * scale);
-  const fontLarge = Math.round(48 * scale);
-  const fontNormal = Math.round(26 * scale);
-  const lineHeight = Math.round(36 * scale);
+  const gap = Math.round(14 * scale);
+  const lineGap = Math.round(12 * scale);
+
+  const timeFontSize = Math.round(84 * scale);
+  const dateFontSize = Math.round(27 * scale);
+  const pillFontSize = Math.round(24 * scale);
+  const coordsFontSize = Math.round(21 * scale);
 
   const note = noteInput.value.trim();
-  const lines = [
-    latestData.date,
-    `📍 ${latestData.address}`
-  ];
-  if (latestData.coords) lines.push(latestData.coords);
+  const pillTexts = [];
+  if (note) pillTexts.push(`🏷️ ${note}`);
+  pillTexts.push(`📍 ${latestData.address}`);
 
-  ctx.font = `${fontNormal}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-  const maxTextWidth = canvas.width - pad * 3.5;
-  const wrappedLines = [];
+  const maxStampWidth = canvas.width - pad * 2;
+  const pillPadX = Math.round(18 * scale);
+  const pillPadY = Math.round(12 * scale);
+  const pillLineHeight = Math.round(32 * scale);
+  const pillRadius = Math.round(10 * scale);
 
-  lines.forEach((line) => {
-    const words = line.split(' ');
-    let current = '';
-    words.forEach((word) => {
-      const test = current ? `${current} ${word}` : word;
-      if (ctx.measureText(test).width > maxTextWidth && current) {
-        wrappedLines.push(current);
-        current = word;
-      } else {
-        current = test;
-      }
-    });
-    if (current) wrappedLines.push(current);
-  });
-
-  const wrappedNoteLines = [];
-  if (note) {
-    const noteText = `📝 ${note}`;
-    const words = noteText.split(' ');
-    let current = '';
-    words.forEach((word) => {
-      const test = current ? `${current} ${word}` : word;
-      if (ctx.measureText(test).width > maxTextWidth && current) {
-        wrappedNoteLines.push(current);
-        current = word;
-      } else {
-        current = test;
-      }
-    });
-    if (current) wrappedNoteLines.push(current);
-  }
-
-  const totalLines = wrappedLines.length + wrappedNoteLines.length;
-  const boxHeight = pad * 2 + fontLarge + Math.round(16 * scale) + totalLines * lineHeight;
-  const boxY = canvas.height - boxHeight - pad;
-  const boxWidth = canvas.width - pad * 2;
-  const boxRadius = Math.round(18 * scale);
-  const barWidth = Math.round(8 * scale);
-
-  // Recuadro inferior redondeado con barra lateral ámbar recortada
   ctx.save();
-  drawRoundedRect(ctx, pad, boxY, boxWidth, boxHeight, boxRadius);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-  ctx.fill();
+  ctx.font = `${pillFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
 
-  ctx.clip();
-  ctx.fillStyle = '#ffb700';
-  ctx.fillRect(pad, boxY, barWidth, boxHeight);
-  ctx.restore();
-
-  // Hora grande
-  ctx.fillStyle = '#000000';
-  ctx.font = `bold ${fontLarge}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-  ctx.fillText(
-    latestData.time,
-    pad + Math.round(24 * scale),
-    boxY + pad + fontLarge - Math.round(6 * scale)
-  );
-
-  // Fecha, ubicación y coordenadas
-  ctx.font = `${fontNormal}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-  ctx.fillStyle = '#111315';
-  let textY = boxY + pad + fontLarge + Math.round(34 * scale);
-  wrappedLines.forEach((line) => {
-    ctx.fillText(line, pad + Math.round(24 * scale), textY);
-    textY += lineHeight;
+  const wrappedPills = pillTexts.map((text) => {
+    const lines = wrapCanvasText(ctx, text, maxStampWidth - pillPadX * 2);
+    const widestLine = lines.reduce(
+      (max, line) => Math.max(max, ctx.measureText(line).width),
+      0
+    );
+    const boxWidth = Math.min(maxStampWidth, Math.ceil(widestLine + pillPadX * 2));
+    const boxHeight = pillPadY * 2 + lines.length * pillLineHeight;
+    return { lines, boxWidth, boxHeight };
   });
 
-  // Nota opcional en tono ámbar oscuro para mantener contraste
-  if (wrappedNoteLines.length > 0) {
-    ctx.font = `600 ${fontNormal}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-    ctx.fillStyle = '#8a5a00';
-    wrappedNoteLines.forEach((line) => {
-      ctx.fillText(line, pad + Math.round(24 * scale), textY);
-      textY += lineHeight;
+  const headerHeight = Math.round(timeFontSize * 0.92);
+  const pillsTotalHeight = wrappedPills.reduce(
+    (sum, item) => sum + item.boxHeight + lineGap,
+    0
+  );
+  const coordsText = latestData.coords || '';
+  const coordsHeight = coordsText ? Math.round(coordsFontSize * 1.4) : 0;
+
+  const totalStampHeight = headerHeight + gap + pillsTotalHeight + coordsHeight;
+  let curY = canvas.height - pad - totalStampHeight;
+
+  // Cabecera: Hora grande | divisor vertical | Fecha corta + día
+  const timeText = latestData.shortTime || latestData.time.slice(0, 5);
+  const dateText = latestData.dateShort || latestData.date;
+  const weekdayText = latestData.weekday || '';
+
+  ctx.textBaseline = 'top';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
+  ctx.shadowBlur = Math.round(10 * scale);
+
+  ctx.font = `500 ${timeFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(timeText, pad, curY);
+  const timeWidth = ctx.measureText(timeText).width;
+
+  const dividerX = pad + timeWidth + Math.round(22 * scale);
+  const dividerW = Math.max(3, Math.round(4 * scale));
+  const dividerY = curY + Math.round(6 * scale);
+  const dividerH = Math.max(24, headerHeight - Math.round(12 * scale));
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+  ctx.fillRect(dividerX, dividerY, dividerW, dividerH);
+
+  const textColX = dividerX + Math.round(20 * scale);
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
+  ctx.shadowBlur = Math.round(8 * scale);
+
+  ctx.font = `600 ${dateFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(dateText, textColX, curY + Math.round(4 * scale));
+
+  ctx.font = `400 ${dateFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.fillText(weekdayText, textColX, curY + Math.round(42 * scale));
+  ctx.shadowBlur = 0;
+
+  curY += headerHeight + gap;
+
+  // Franjas oscuras semitransparentes (nota y dirección)
+  wrappedPills.forEach((pill, index) => {
+    drawRoundedRect(ctx, pad, curY, pill.boxWidth, pill.boxHeight, pillRadius);
+    ctx.fillStyle = 'rgba(20, 20, 22, 0.56)';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, Math.round(1.5 * scale));
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.stroke();
+
+    const isNotePill = Boolean(note) && index === 0;
+    ctx.fillStyle = isNotePill ? '#ffd166' : '#f5f5f7';
+    ctx.font = `${isNotePill ? 600 : 400} ${pillFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+
+    let lineY = curY + pillPadY;
+    pill.lines.forEach((line) => {
+      ctx.fillText(line, pad + pillPadX, lineY);
+      lineY += pillLineHeight;
     });
+
+    curY += pill.boxHeight + lineGap;
+  });
+
+  // Coordenadas
+  if (coordsText) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.font = `${coordsFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    ctx.fillText(coordsText, pad + Math.round(4 * scale), curY);
   }
+  ctx.restore();
 
   // Marca de agua redondeada en la esquina superior derecha
   const wmText = 'Desarrollado por: Henry :)';

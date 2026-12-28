@@ -197,3 +197,106 @@ button:active {
 canvas {
   display: none;
 }
+/* Adaptación para tomar fotos en horizontal (landscape) */
+@media (orientation: landscape) and (max-height: 540px) {
+  body {
+    flex-direction: row;
+  }
+
+  .camera-container {
+    flex: 1 1 auto;
+    height: 100%;
+  }
+
+  .note-bar {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    background: transparent;
+    padding: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .note-bar input {
+    pointer-events: auto;
+    max-width: 340px;
+    padding: 6px 10px;
+    font-size: 12px;
+    background: rgba(20, 20, 22, 0.72);
+    backdrop-filter: blur(4px);
+  }
+
+  .controls {
+    flex: 0 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    padding: 12px calc(16px + env(safe-area-inset-right, 0px)) 12px 14px;
+    height: 100%;
+  }
+
+  .btn-shutter {
+    width: 60px;
+    height: 60px;
+    flex: 0 0 60px;
+  }
+
+  .btn-secondary {
+    padding: 9px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .overlay {
+    bottom: 10px;
+    left: 12px;
+    right: 12px;
+    padding: 8px 12px;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .overlay .time {
+    font-size: 16px;
+  }
+
+  .watermark-tag {
+    top: auto;
+    bottom: 10px;
+    right: 12px;
+    font-size: 9px;
+    padding: 3px 7px;
+  }
+
+  /* Vista previa de la foto tomada en horizontal */
+  #previewModal.active {
+    flex-direction: row;
+  }
+
+  #previewImg {
+    flex: 1 1 auto;
+    height: 100%;
+    width: auto;
+  }
+
+  .preview-actions {
+    flex-direction: column;
+    justify-content: center;
+    width: 150px;
+    height: 100%;
+    padding: 14px calc(16px + env(safe-area-inset-right, 0px)) 14px 12px;
+    border-top: none;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .preview-actions .btn-secondary,
+  .preview-actions .btn-download {
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 12px 10px;
+    font-size: 13px;
+  }
+}

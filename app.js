@@ -13,6 +13,9 @@ const noteInput = document.getElementById('noteInput');
 
 const previewModal = document.getElementById('previewModal');
 const previewImg = document.getElementById('previewImg');
+const btnShare = document.getElementById('btnShare');
+
+const NOTE_STORAGE_KEY = 'camerapp_last_note';
 
 let currentStream = null;
 let facingMode = 'environment'; // 'environment' = trasera, 'user' = frontal
@@ -99,9 +102,18 @@ function updateClock() {
   if (uiNoteRow) uiNoteRow.style.display = note ? 'inline-flex' : 'none';
 }
 
+// Restaurar última nota guardada
+const savedNote = localStorage.getItem(NOTE_STORAGE_KEY);
+if (savedNote) {
+  noteInput.value = savedNote;
+}
+
 setInterval(updateClock, 1000);
 updateClock();
-noteInput.addEventListener('input', updateClock);
+noteInput.addEventListener('input', () => {
+  localStorage.setItem(NOTE_STORAGE_KEY, noteInput.value);
+  updateClock();
+});
 
 // 2. Iniciar cámara
 async function startCamera() {
@@ -313,7 +325,39 @@ function capturePhoto() {
   previewModal.classList.add('active');
 }
 
-// 5. Descargar foto y eventos de interfaz
+// 5. Compartir, descargar foto y eventos de interfaz
+async function sharePhoto() {
+  if (!capturedDataUrl) return;
+
+  try {
+    const res = await fetch(capturedDataUrl);
+    const blob = await res.blob();
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const file = new File([blob], `foto-sello-${stamp}.jpg`, { type: 'image/jpeg' });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: 'Foto con sello - Camerapp',
+        text: noteInput.value.trim() || ''
+      });
+    } else {
+      const link = document.createElement('a');
+      link.href = capturedDataUrl;
+      link.download = file.name;
+      link.click();
+    }
+  } catch (err) {
+    if (err && err.name !== 'AbortError') {
+      alert('No se pudo compartir la imagen en este navegador. Usa el botón Descargar.');
+    }
+  }
+}
+
+if (btnShare) {
+  btnShare.addEventListener('click', sharePhoto);
+}
+
 document.getElementById('btnDownload').addEventListener('click', () => {
   const link = document.createElement('a');
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');

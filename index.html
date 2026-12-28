@@ -4,19 +4,29 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Camerapp</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
 
   <div class="camera-container">
     <video id="video" autoplay playsinline muted></video>
     <div class="watermark-tag">Desarrollado por: Henry :)</div>
-    <div class="overlay">
-      <div class="time" id="uiTime">--:--:--</div>
-      <div id="uiDate">Cargando fecha...</div>
-      <div id="uiAddress">📍 Obteniendo ubicación...</div>
-      <div id="uiCoords"></div>
-      <div id="uiNote" class="overlay-note"></div>
+    <div class="overlay" id="overlay">
+      <div class="stamp-header">
+        <span class="stamp-time" id="uiTime">--:--</span>
+        <span class="stamp-divider"></span>
+        <div class="stamp-date-col">
+          <span class="stamp-date" id="uiDate">Cargando fecha...</span>
+          <span class="stamp-weekday" id="uiWeekday"></span>
+        </div>
+      </div>
+      <div class="stamp-pill" id="uiNoteRow" style="display:none;">
+        <span id="uiNote" class="overlay-note"></span>
+      </div>
+      <div class="stamp-pill">
+        <span id="uiAddress">📍 Obteniendo ubicación...</span>
+      </div>
+      <div class="stamp-meta" id="uiCoords"></div>
     </div>
   </div>
 
@@ -41,6 +51,6 @@
 
   <canvas id="canvas"></canvas>
 
-  <script src="./app.js"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>

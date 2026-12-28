@@ -285,7 +285,7 @@ function capturePhoto() {
   ctx.restore();
 
   // Marca de agua redondeada en la esquina superior derecha
-  const wmText = 'Desarrollado por: Henry :)';
+  const wmText = '@HenryApp :)';
   const wmFontSize = Math.round(18 * scale);
   const wmPadX = Math.round(14 * scale);
   const wmPadY = Math.round(8 * scale);
